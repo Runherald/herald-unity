@@ -1,0 +1,14 @@
+{
+    "name": "HeraldSDK.Editor",
+    "rootNamespace": "HeraldSDK.Editor",
+    "references": ["HeraldSDK"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

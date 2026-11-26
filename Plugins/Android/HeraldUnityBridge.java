@@ -1,0 +1,280 @@
+package com.herald.unity;
+
+import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+import android.util.Log;
+
+import androidx.activity.ComponentActivity;
+
+import com.herald.fcm.HeraldMessagingService;
+import com.herald.sdk.ContentCard;
+import com.herald.sdk.DeviceDataCollection;
+import com.herald.sdk.Herald;
+import com.herald.sdk.HeraldOptions;
+import com.herald.sdk.InAppDisplayDecision;
+import com.herald.sdk.InAppMessage;
+import com.herald.sdk.LogLevel;
+import com.herald.ui.HeraldInAppPresenter;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import kotlin.Unit;
+import kotlinx.coroutines.CoroutineScopeKt;
+import kotlinx.coroutines.flow.FlowKt;
+
+/** Called from C# (HeraldAndroid.cs) through JNI. Strings cross as "" for null; dictionaries as JSON. */
+public final class HeraldUnityBridge {
+    private static final String TAG = "Herald";
+
+    /** Implemented in C# by an AndroidJavaProxy. Called on the main thread. */
+    public interface Listener {
+        void onContentCards(String json);
+
+        /** 0 display, 1 later, 2 discard. */
+        int shouldDisplay(String json);
+    }
+
+    private static boolean configured;
+
+    private HeraldUnityBridge() {}
+
+    public static synchronized void configure(final Activity activity, String appKey, String endpoint, String optionsJson, final Listener listener) {
+        if (configured) {
+            Log.w(TAG, "Herald.Configure called more than once; ignored");
+            return;
+        }
+        configured = true;
+        Herald.configure(activity, appKey, endpoint, options(optionsJson));
+        activity.runOnUiThread(() -> startLifecycle(activity)); // lifecycle callbacks run on the main thread
+        Herald.INSTANCE.setInAppMessageDelegate(message -> {
+            switch (listener.shouldDisplay(messageJson(message))) {
+                case 1: return InAppDisplayDecision.LATER;
+                case 2: return InAppDisplayDecision.DISCARD;
+                default: return InAppDisplayDecision.DISPLAY;
+            }
+        });
+        HeraldInAppPresenter.install();
+        if (!(activity instanceof ComponentActivity)) {
+            Log.w(TAG, "In-app messages need a ComponentActivity: set Application Entry Point to GameActivity in Unity's Player Settings. Messages wait until then.");
+        }
+        FlowKt.launchIn(FlowKt.onEach(Herald.INSTANCE.getContentCards(), (cards, continuation) -> {
+            listener.onContentCards(cardsJson(cards));
+            return Unit.INSTANCE;
+        }), CoroutineScopeKt.MainScope());
+        // UnityPlayerActivity and UnityPlayerGameActivity call setIntent in onNewIntent, so a resume sees each tap's intent.
+        activity.getApplication().registerActivityLifecycleCallbacks(new ResumeCallbacks());
+        Herald.handleNotificationIntent(activity.getIntent());
+        try {
+            HeraldMessagingService.syncToken(activity);
+        } catch (Throwable t) {
+            Log.w(TAG, "FCM token sync failed; push needs Firebase in the app", t);
+        }
+    }
+
+    /**
+     * Unity calls configure after its activity is started and resumed, so herald-core's lifecycle callbacks missed
+     * both and the session, flush timer and in-app display would wait for the next resume. Replay them.
+     * shortcut: reads herald-core's private lifecycle field (pinned version, checked by Tests~/android); replace with a
+     * public herald-core hook for late configure when one exists.
+     */
+    static void startLifecycle(Activity activity) {
+        try {
+            Application.ActivityLifecycleCallbacks callbacks = sdkLifecycle();
+            callbacks.onActivityStarted(activity);
+            callbacks.onActivityResumed(activity);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.e(TAG, "Couldn't start the Herald session for the current activity; it starts on the next resume", e);
+        }
+    }
+
+    static Application.ActivityLifecycleCallbacks sdkLifecycle() throws ReflectiveOperationException {
+        Field field = Herald.class.getDeclaredField("lifecycle");
+        field.setAccessible(true);
+        return (Application.ActivityLifecycleCallbacks) field.get(null);
+    }
+
+    private static final class ResumeCallbacks implements Application.ActivityLifecycleCallbacks {
+        @Override public void onActivityResumed(Activity activity) { Herald.handleNotificationIntent(activity.getIntent()); }
+        @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
+        @Override public void onActivityStarted(Activity activity) {}
+        @Override public void onActivityPaused(Activity activity) {}
+        @Override public void onActivityStopped(Activity activity) {}
+        @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
+        @Override public void onActivityDestroyed(Activity activity) {}
+    }
+
+    static HeraldOptions options(String json) {
+        JSONObject o = object(json);
+        String level = o.optString("logLevel", "warning");
+        LogLevel logLevel = "debug".equals(level) ? LogLevel.DEBUG
+            : "info".equals(level) ? LogLevel.INFO
+            : "error".equals(level) ? LogLevel.ERROR
+            : "none".equals(level) ? LogLevel.NONE : LogLevel.WARN;
+        return new HeraldOptions(
+            "minimal".equals(o.optString("deviceDataCollection")) ? DeviceDataCollection.MINIMAL : DeviceDataCollection.STANDARD,
+            o.optLong("flushIntervalSeconds", 10),
+            o.optInt("flushAt", 20),
+            30L, // sessionTimeoutMinutes (deprecated): the default
+            o.optLong("inAppMinimumIntervalSeconds", 30),
+            logLevel,
+            true, // trackExternalPushes
+            null, // foregroundSessionTimeoutMinutes
+            null, // backgroundSessionTimeoutMinutes
+            o.optBoolean("trackLifecycleEvents", true),
+            o.optBoolean("trackDeepLinks", true),
+            false, // trackDeepLinkQuery
+            30L // maxQueuedEventAgeDays
+        );
+    }
+
+    public static void identify(String userId, String traitsJson) { Herald.identify(userId, map(traitsJson)); }
+
+    public static void setUserToken(String token) { Herald.setUserToken(nullIfEmpty(token)); }
+
+    public static void reset() { Herald.reset(); }
+
+    public static String heraldId() { return Herald.getHeraldId(); }
+
+    public static void track(String event, String propertiesJson, String schemaVersion) {
+        Herald.track(event, map(propertiesJson), nullIfEmpty(schemaVersion));
+    }
+
+    public static void screen(String name, String propertiesJson) { Herald.screen(name, map(propertiesJson)); }
+
+    public static void trackPurchase(String productId, double price, String currency, int quantity, String propertiesJson) {
+        Herald.trackPurchase(productId, price, currency, quantity, map(propertiesJson));
+    }
+
+    public static void setAttributes(String attributesJson) { Herald.setAttributes(map(attributesJson)); }
+
+    public static void setEmail(String email) { Herald.setEmail(nullIfEmpty(email)); }
+
+    public static void setPhone(String phone) { Herald.setPhone(nullIfEmpty(phone)); }
+
+    public static void requestPushAuthorization(final Activity activity) {
+        activity.runOnUiThread(() -> Herald.requestPushAuthorization(activity));
+    }
+
+    public static void flush() { Herald.flush(); }
+
+    public static void setEnabled(boolean enabled) { Herald.setEnabled(enabled); }
+
+    public static boolean isEnabled(Activity activity) { return Herald.isEnabled(activity); }
+
+    public static void wipeData() { Herald.wipeData(); }
+
+    public static void refreshContentCards() { Herald.refreshContentCards(); }
+
+    /** action: 0 impression, 1 click, 2 dismissal (C# CardAction). */
+    public static void logCard(String cardId, int action) {
+        for (ContentCard card : Herald.INSTANCE.getContentCards().getValue()) {
+            if (!card.getId().equals(cardId)) continue;
+            if (action == 0) Herald.logImpression(card);
+            else if (action == 1) Herald.logClick(card);
+            else Herald.logDismissal(card);
+            return;
+        }
+        Log.w(TAG, "No content card with id " + cardId + "; ignored");
+    }
+
+    public static void showNext() { Herald.showNext(); }
+
+    // JSON
+
+    static String nullIfEmpty(String s) { return s == null || s.isEmpty() ? null : s; }
+
+    static JSONObject object(String json) {
+        try {
+            return json == null || json.isEmpty() ? new JSONObject() : new JSONObject(json);
+        } catch (JSONException e) {
+            Log.e(TAG, "Unreadable JSON from C#", e);
+            return new JSONObject();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> map(String json) {
+        Object value = unwrap(object(json));
+        return value instanceof Map ? (Map<String, Object>) value : Collections.<String, Object>emptyMap();
+    }
+
+    /** JSONObject and JSONArray to Map and List, JSONObject.NULL to null; herald-core takes plain Java values. */
+    static Object unwrap(Object value) {
+        if (value == null || value == JSONObject.NULL) return null;
+        if (value instanceof JSONObject) {
+            JSONObject o = (JSONObject) value;
+            Map<String, Object> out = new LinkedHashMap<>();
+            for (Iterator<String> keys = o.keys(); keys.hasNext(); ) {
+                String key = keys.next();
+                out.put(key, unwrap(o.opt(key)));
+            }
+            return out;
+        }
+        if (value instanceof JSONArray) {
+            JSONArray a = (JSONArray) value;
+            List<Object> out = new ArrayList<>(a.length());
+            for (int i = 0; i < a.length(); i++) out.add(unwrap(a.opt(i)));
+            return out;
+        }
+        return value;
+    }
+
+    static String cardsJson(List<ContentCard> cards) {
+        JSONArray out = new JSONArray();
+        try {
+            for (ContentCard c : cards) {
+                JSONObject j = new JSONObject();
+                j.put("id", c.getId());
+                j.put("type", c.getType().name().toLowerCase(Locale.ROOT));
+                j.put("title", c.getTitle());
+                j.put("body", c.getBody());
+                j.put("cta", c.getCta());
+                j.put("imageUrl", c.getImageUrl());
+                j.put("url", c.getUrl());
+                j.put("videoUrl", c.getVideoUrl());
+                j.put("extras", JSONObject.wrap(c.getExtras()));
+                j.put("pinned", c.getPinned());
+                j.put("dismissible", c.getDismissible());
+                j.put("categories", new JSONArray(c.getCategories()));
+                j.put("createdAt", c.getCreatedAt());
+                j.put("expiresAt", c.getExpiresAt());
+                j.put("viewed", c.getViewed());
+                j.put("clicked", c.getClicked());
+                j.put("dismissed", c.getDismissed());
+                j.put("decisionId", c.getDecisionId());
+                out.put(j);
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "Couldn't encode content cards", e);
+        }
+        return out.toString();
+    }
+
+    static String messageJson(InAppMessage m) {
+        JSONObject j = new JSONObject();
+        try {
+            j.put("id", m.getId());
+            j.put("type", m.getType().name().toLowerCase(Locale.ROOT));
+            j.put("priority", m.getPriority());
+            j.put("header", m.getContent().getHeader());
+            j.put("body", m.getContent().getBody());
+            j.put("imageUrl", m.getContent().getImageUrl());
+            j.put("decisionId", m.getDecisionId());
+        } catch (JSONException e) {
+            Log.e(TAG, "Couldn't encode an in-app message", e);
+        }
+        return j.toString();
+    }
+}

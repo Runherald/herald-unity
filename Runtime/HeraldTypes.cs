@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+
+namespace HeraldSDK
+{
+    /// <summary>Which device data tiers are sent. See the iOS and Android API references.</summary>
+    public enum DeviceDataCollection { Standard, Minimal }
+
+    /// <summary>Lowest level the native SDK writes to the unified log (iOS) or Logcat (Android).</summary>
+    public enum HeraldLogLevel { None, Error, Warning, Info, Debug }
+
+    /// <summary>Settings for <see cref="Herald.Configure"/>. Each maps to the native setting of the same name.</summary>
+    public sealed class HeraldOptions
+    {
+        public DeviceDataCollection DeviceDataCollection = DeviceDataCollection.Standard;
+        public HeraldLogLevel LogLevel = HeraldLogLevel.Warning;
+        /// <summary>Seconds between automatic flushes in the foreground.</summary>
+        public int FlushIntervalSeconds = 10;
+        /// <summary>Queued event count that starts a flush.</summary>
+        public int FlushAt = 20;
+        /// <summary>Minimum seconds between two triggered in-app messages.</summary>
+        public int InAppMinimumIntervalSeconds = 30;
+        public bool TrackLifecycleEvents = true;
+        public bool TrackDeepLinks = true;
+
+        internal string ToJson()
+        {
+            return HeraldJson.Serialize(new Dictionary<string, object>
+            {
+                { "deviceDataCollection", DeviceDataCollection == DeviceDataCollection.Minimal ? "minimal" : "standard" },
+                { "logLevel", LogLevel.ToString().ToLowerInvariant() },
+                { "flushIntervalSeconds", FlushIntervalSeconds },
+                { "flushAt", FlushAt },
+                { "inAppMinimumIntervalSeconds", InAppMinimumIntervalSeconds },
+                { "trackLifecycleEvents", TrackLifecycleEvents },
+                { "trackDeepLinks", TrackDeepLinks },
+            });
+        }
+    }
+
+    public enum ContentCardType { Classic, CaptionedImage, ImageOnly }
+
+    /// <summary>A content card synced from Herald, for your own card UI.</summary>
+    public sealed class ContentCard
+    {
+        public string Id { get; private set; }
+        public ContentCardType Type { get; private set; }
+        public string Title { get; private set; }
+        public string Body { get; private set; }
+        public string Cta { get; private set; }
+        public string ImageUrl { get; private set; }
+        /// <summary>Deep link or web URL to open on click.</summary>
+        public string Url { get; private set; }
+        public string VideoUrl { get; private set; }
+        /// <summary>Custom key-value data: string, double, bool, null, List&lt;object&gt; or Dictionary&lt;string, object&gt; values.</summary>
+        public IReadOnlyDictionary<string, object> Extras { get; private set; }
+        public bool Pinned { get; private set; }
+        public bool Dismissible { get; private set; }
+        public IReadOnlyList<string> Categories { get; private set; }
+        public DateTimeOffset CreatedAt { get; private set; }
+        public DateTimeOffset? ExpiresAt { get; private set; }
+        public bool Viewed { get; private set; }
+        public bool Clicked { get; private set; }
+        public bool Dismissed { get; private set; }
+        public string DecisionId { get; private set; }
+
+        internal static ContentCard FromJson(Dictionary<string, object> j)
+        {
+            var categories = new List<string>();
+            if (j.TryGetValue("categories", out var c) && c is List<object> list)
+                foreach (var item in list) if (item is string s) categories.Add(s);
+            var expires = Number(j, "expiresAt");
+            return new ContentCard
+            {
+                Id = Text(j, "id"),
+                Type = Text(j, "type") == "captioned_image" ? ContentCardType.CaptionedImage
+                    : Text(j, "type") == "image_only" ? ContentCardType.ImageOnly : ContentCardType.Classic,
+                Title = Text(j, "title"),
+                Body = Text(j, "body"),
+                Cta = Text(j, "cta"),
+                ImageUrl = Text(j, "imageUrl"),
+                Url = Text(j, "url"),
+                VideoUrl = Text(j, "videoUrl"),
+                Extras = j.TryGetValue("extras", out var e) && e is Dictionary<string, object> extras ? extras : new Dictionary<string, object>(),
+                Pinned = Flag(j, "pinned"),
+                Dismissible = Flag(j, "dismissible"),
+                Categories = categories,
+                CreatedAt = DateTimeOffset.FromUnixTimeMilliseconds((long)(Number(j, "createdAt") ?? 0)),
+                ExpiresAt = expires.HasValue ? DateTimeOffset.FromUnixTimeMilliseconds((long)expires.Value) : (DateTimeOffset?)null,
+                Viewed = Flag(j, "viewed"),
+                Clicked = Flag(j, "clicked"),
+                Dismissed = Flag(j, "dismissed"),
+                DecisionId = Text(j, "decisionId"),
+            };
+        }
+
+        internal static string Text(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) ? v as string : null;
+        internal static bool Flag(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) && v is bool b && b;
+        internal static double? Number(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) && v is double d ? d : (double?)null;
+    }
+
+    public enum InAppMessageType { Slideup, Modal, Full, Html }
+
+    /// <summary>The in-app message the native presenter is about to show, as passed to <see cref="IInAppMessageDelegate"/>.</summary>
+    public sealed class InAppMessage
+    {
+        public string Id { get; private set; }
+        public InAppMessageType Type { get; private set; }
+        /// <summary>Higher wins when several messages match.</summary>
+        public int Priority { get; private set; }
+        public string Header { get; private set; }
+        public string Body { get; private set; }
+        public string ImageUrl { get; private set; }
+        public string DecisionId { get; private set; }
+
+        internal static InAppMessage FromJson(Dictionary<string, object> j)
+        {
+            var type = ContentCard.Text(j, "type");
+            return new InAppMessage
+            {
+                Id = ContentCard.Text(j, "id"),
+                Type = type == "modal" ? InAppMessageType.Modal
+                    : type == "full" ? InAppMessageType.Full
+                    : type == "html" ? InAppMessageType.Html : InAppMessageType.Slideup,
+                Priority = (int)(ContentCard.Number(j, "priority") ?? 0),
+                Header = ContentCard.Text(j, "header"),
+                Body = ContentCard.Text(j, "body"),
+                ImageUrl = ContentCard.Text(j, "imageUrl"),
+                DecisionId = ContentCard.Text(j, "decisionId"),
+            };
+        }
+    }
+
+    public enum InAppMessageDisplayChoice
+    {
+        /// <summary>Show now.</summary>
+        Display,
+        /// <summary>Keep it pending; offered again automatically or with <see cref="Herald.ShowNext"/>.</summary>
+        Later,
+        /// <summary>Drop this occurrence; the message stays eligible for its next trigger.</summary>
+        Discard,
+    }
+
+    /// <summary>
+    /// Asked when an in-app message is about to appear. On Android it is called on the Android UI thread, not Unity's
+    /// main thread, so don't call Unity APIs from it. Return quickly: the native SDK waits for the answer. It can be
+    /// asked more than once for the same message. If it throws, the message shows.
+    /// </summary>
+    public interface IInAppMessageDelegate
+    {
+        InAppMessageDisplayChoice ShouldDisplay(InAppMessage message);
+    }
+}

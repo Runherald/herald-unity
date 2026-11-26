@@ -1,0 +1,16 @@
+{
+  "name": "com.herald.sdk",
+  "version": "0.6.0",
+  "displayName": "Herald SDK",
+  "description": "C# API for the Herald mobile SDK on iOS and Android: identity, events, push, content cards and in-app messages. Wraps the native herald-ios and herald-android SDKs.",
+  "unity": "6000.0",
+  "license": "Apache-2.0",
+  "keywords": ["herald", "push", "messaging", "in-app", "content cards"],
+  "samples": [
+    {
+      "displayName": "Basic",
+      "description": "Configures the SDK, identifies a user, tracks an event and lists content cards.",
+      "path": "Samples~/Basic"
+    }
+  ]
+}

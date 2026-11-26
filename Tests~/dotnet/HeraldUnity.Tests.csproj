@@ -1,0 +1,26 @@
+<!--
+  Compiles the package's C# outside Unity against small stubs of the Unity APIs it uses (Stubs.cs) and runs Tests.cs.
+    dotnet run                                    Editor build: JSON, models, Herald routing, Gradle and Xcode helpers
+    dotnet build -p:HeraldDefines=UNITY_IOS       compiles the iOS DllImport layer
+    dotnet build -p:HeraldDefines=UNITY_ANDROID   compiles the Android JNI layer
+  The stubs only mirror the Unity signatures this package calls; they don't prove those calls behave in Unity.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <HeraldDefines Condition="'$(HeraldDefines)' == ''">UNITY_EDITOR;UNITY_IOS;UNITY_ANDROID</HeraldDefines>
+    <DefineConstants>$(DefineConstants);$(HeraldDefines)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Runtime/**/*.cs" />
+    <Compile Include="../../Editor/**/*.cs" />
+    <Compile Include="../../Samples~/**/*.cs" />
+    <Compile Include="Stubs.cs;Tests.cs" />
+  </ItemGroup>
+</Project>
