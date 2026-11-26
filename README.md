@@ -67,7 +67,8 @@ in `Application.deepLinkActivated`.
 - iOS: `Plugins/iOS/HeraldUnityBridge.swift` exposes C functions that `Runtime/HeraldIos.cs` calls with
   `DllImport("__Internal")`. `HeraldUnityLoader.m` installs a `UNUserNotificationCenter` delegate as the app finishes
   launching (taps go to Herald; other notifications, and foreground presentation, go to a delegate that was there
-  before) and forwards the APNs token Unity broadcasts. `Editor/HeraldIosPostProcess.cs` adds the herald-ios package
+  before; a plugin that sets its own delegate later, such as Unity Mobile Notifications, replaces it and must forward
+  responses to `Herald.shared.handleNotificationResponse`) and forwards the APNs token Unity broadcasts. `Editor/HeraldIosPostProcess.cs` adds the herald-ios package
   (`HeraldSDK`, `HeraldUI`, exact version `Herald.SdkVersion`) to the UnityFramework target with Unity's
   `PBXProject.AddRemotePackageReferenceAtVersion`, sets `SWIFT_VERSION` 5.0 there, and sets
   `UNITY_USES_REMOTE_NOTIFICATIONS` to 1 in `Classes/Preprocessor.h` so Unity forwards the token.

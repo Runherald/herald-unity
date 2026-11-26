@@ -24,6 +24,7 @@ internal static class Tests
         Run(nameof(RejectsBadJson), RejectsBadJson);
         Run(nameof(WritesOptions), WritesOptions);
         Run(nameof(RoutesCallsToThePlatform), RoutesCallsToThePlatform);
+        Run(nameof(MapsEmptyStringsToNull), MapsEmptyStringsToNull);
         Run(nameof(ReadsContentCards), ReadsContentCards);
         Run(nameof(KeepsCardsOnBadJson), KeepsCardsOnBadJson);
         Run(nameof(AsksTheInAppDelegate), AsksTheInAppDelegate);
@@ -149,9 +150,19 @@ internal static class Tests
             "Screen home {}",
             "TrackPurchase gems 4.99 usd 2 {}",
             "SetAttributes {\"tags\":[\"a\"]}",
-            "SetEmail ",
+            "SetEmail <null>",
         }), string.Join("|", fake.Calls), "calls");
         True(UnityEngine.Debug.Messages.Exists(m => m.Contains("LogClick called with a null card")), "null card warning");
+    }
+
+    static void MapsEmptyStringsToNull()
+    {
+        var fake = UseFake();
+        Herald.SetEmail("");
+        Herald.SetPhone("");
+        Herald.SetUserToken("");
+        Herald.SetEmail("a@b.co");
+        Equal("SetEmail <null>|SetPhone <null>|SetUserToken <null>|SetEmail a@b.co", string.Join("|", fake.Calls));
     }
 
     // The shape HeraldUnityBridge.swift (CardJSON) and HeraldUnityBridge.java (cardsJson) write.
@@ -287,7 +298,7 @@ internal static class Tests
     sealed class FakePlatform : IHeraldPlatform
     {
         public readonly List<string> Calls = new List<string>();
-        void Add(params object[] parts) => Calls.Add(string.Join(" ", parts));
+        void Add(params object[] parts) => Calls.Add(string.Join(" ", Array.ConvertAll(parts, p => p ?? "<null>")));
 
         public void Configure(string appKey, string endpoint, string optionsJson) => Add("Configure", appKey, endpoint, optionsJson);
         public void Identify(string userId, string traitsJson) => Add("Identify", userId, traitsJson);

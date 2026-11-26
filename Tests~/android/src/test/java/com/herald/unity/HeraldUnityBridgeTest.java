@@ -8,7 +8,13 @@ import com.herald.sdk.DeviceDataCollection;
 import com.herald.sdk.HeraldOptions;
 import com.herald.sdk.LogLevel;
 
+import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -19,6 +25,43 @@ public class HeraldUnityBridgeTest {
     public void readsHeraldCoreLifecycleCallbacks() throws Exception {
         // The bridge replays the activity lifecycle through this private field; a herald-core bump that renames it fails here.
         assertNotNull(HeraldUnityBridge.sdkLifecycle());
+    }
+
+    /** Records the callbacks the bridge replays into herald-core. */
+    static final class Recorder implements Application.ActivityLifecycleCallbacks {
+        final List<String> calls = new ArrayList<>();
+        @Override public void onActivityStarted(Activity a) { calls.add("started"); }
+        @Override public void onActivityResumed(Activity a) { calls.add("resumed"); }
+        @Override public void onActivityCreated(Activity a, Bundle b) {}
+        @Override public void onActivityPaused(Activity a) {}
+        @Override public void onActivityStopped(Activity a) {}
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+        @Override public void onActivityDestroyed(Activity a) {}
+    }
+
+    @Test
+    public void replaysStartAndResumeHeraldCoreMissed() {
+        Activity activity = new Activity();
+        Recorder sdk = new Recorder();
+        HeraldUnityBridge.replayMissed(sdk, activity, new HeraldUnityBridge.LifecycleProbe(activity));
+        assertEquals(Arrays.asList("started", "resumed"), sdk.calls);
+    }
+
+    @Test
+    public void neverReplaysWhatHeraldCoreAlreadySaw() {
+        Activity activity = new Activity();
+        Activity other = new Activity();
+        HeraldUnityBridge.LifecycleProbe probe = new HeraldUnityBridge.LifecycleProbe(activity);
+        probe.onActivityStarted(other); // another activity doesn't count
+        probe.onActivityStarted(activity);
+        Recorder startedOnly = new Recorder();
+        HeraldUnityBridge.replayMissed(startedOnly, activity, probe);
+        assertEquals(Arrays.asList("resumed"), startedOnly.calls);
+
+        probe.onActivityResumed(activity);
+        Recorder both = new Recorder();
+        HeraldUnityBridge.replayMissed(both, activity, probe);
+        assertEquals(new ArrayList<String>(), both.calls);
     }
 
     @Test

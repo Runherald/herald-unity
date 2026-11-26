@@ -54,7 +54,8 @@ namespace HeraldSDK
         public static void Identify(string userId, IDictionary<string, object> traits = null) =>
             Platform.Identify(userId, Json(traits));
 
-        public static void SetUserToken(string token) => Platform.SetUserToken(token);
+        /// <summary>Null or "" clears it.</summary>
+        public static void SetUserToken(string token) => Platform.SetUserToken(NullIfEmpty(token));
 
         public static void Reset() => Platform.Reset();
 
@@ -78,10 +79,11 @@ namespace HeraldSDK
 
         public static void SetAttributes(IDictionary<string, object> attributes) => Platform.SetAttributes(Json(attributes));
 
-        public static void SetEmail(string email) => Platform.SetEmail(email);
+        /// <summary>Null or "" clears it.</summary>
+        public static void SetEmail(string email) => Platform.SetEmail(NullIfEmpty(email));
 
-        /// <summary>E.164, such as +15551234567.</summary>
-        public static void SetPhone(string phone) => Platform.SetPhone(phone);
+        /// <summary>E.164, such as +15551234567. Null or "" clears it.</summary>
+        public static void SetPhone(string phone) => Platform.SetPhone(NullIfEmpty(phone));
 
         // Push
 
@@ -129,6 +131,9 @@ namespace HeraldSDK
             }
             Platform.LogCard(card.Id, action);
         }
+
+        // Android sends a C# null as "" and maps it back, so "" must mean null on iOS too.
+        static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
         static string Json(IDictionary<string, object> values) => HeraldJson.Serialize(values ?? new Dictionary<string, object>());
 

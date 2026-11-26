@@ -57,7 +57,13 @@ public final class HeraldUnityBridge {
         }
         configured = true;
         Herald.configure(activity, appKey, endpoint, options(optionsJson));
-        activity.runOnUiThread(() -> startLifecycle(activity)); // lifecycle callbacks run on the main thread
+        // Registered after herald-core's callbacks, so whatever the probe sees, herald-core saw too.
+        final LifecycleProbe probe = new LifecycleProbe(activity);
+        activity.getApplication().registerActivityLifecycleCallbacks(probe);
+        activity.runOnUiThread(() -> { // lifecycle callbacks run on the main thread, so the probe's flags are settled here
+            activity.getApplication().unregisterActivityLifecycleCallbacks(probe);
+            startLifecycle(activity, probe);
+        });
         Herald.INSTANCE.setInAppMessageDelegate(message -> {
             switch (listener.shouldDisplay(messageJson(message))) {
                 case 1: return InAppDisplayDecision.LATER;
@@ -84,19 +90,40 @@ public final class HeraldUnityBridge {
     }
 
     /**
-     * Unity calls configure after its activity is started and resumed, so herald-core's lifecycle callbacks missed
-     * both and the session, flush timer and in-app display would wait for the next resume. Replay them.
+     * Unity usually calls configure after its activity is started and resumed, so herald-core's lifecycle callbacks
+     * missed both and the session, flush timer and in-app display would wait. Replay the ones herald-core didn't see
+     * (the probe saw those it did), so a start or resume is never counted twice.
      * shortcut: reads herald-core's private lifecycle field (pinned version, checked by Tests~/android); replace with a
      * public herald-core hook for late configure when one exists.
      */
-    static void startLifecycle(Activity activity) {
+    static void startLifecycle(Activity activity, LifecycleProbe probe) {
         try {
-            Application.ActivityLifecycleCallbacks callbacks = sdkLifecycle();
-            callbacks.onActivityStarted(activity);
-            callbacks.onActivityResumed(activity);
+            replayMissed(sdkLifecycle(), activity, probe);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.e(TAG, "Couldn't start the Herald session for the current activity; it starts on the next resume", e);
+            Log.e(TAG, "Couldn't start the Herald session for the current activity; the session starts the next time the app returns to the foreground", e);
         }
+    }
+
+    static void replayMissed(Application.ActivityLifecycleCallbacks callbacks, Activity activity, LifecycleProbe probe) {
+        if (!probe.started) callbacks.onActivityStarted(activity);
+        if (!probe.resumed) callbacks.onActivityResumed(activity);
+    }
+
+    /** Records whether the activity's start and resume were dispatched after configure registered herald-core. Main thread only. */
+    static final class LifecycleProbe implements Application.ActivityLifecycleCallbacks {
+        private final Activity activity;
+        boolean started;
+        boolean resumed;
+
+        LifecycleProbe(Activity activity) { this.activity = activity; }
+
+        @Override public void onActivityStarted(Activity a) { if (a == activity) started = true; }
+        @Override public void onActivityResumed(Activity a) { if (a == activity) resumed = true; }
+        @Override public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
+        @Override public void onActivityPaused(Activity a) {}
+        @Override public void onActivityStopped(Activity a) {}
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
+        @Override public void onActivityDestroyed(Activity a) {}
     }
 
     static Application.ActivityLifecycleCallbacks sdkLifecycle() throws ReflectiveOperationException {
