@@ -99,7 +99,7 @@ namespace HeraldSDK
         internal static double? Number(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) && v is double d ? d : (double?)null;
     }
 
-    public enum InAppMessageType { Slideup, Modal, Full, Html, Survey }
+    public enum InAppMessageType { Slideup, Modal, Full, Html, Survey, Screens, Tooltip }
 
     /// <summary>The in-app message the native presenter is about to show, as passed to <see cref="IInAppMessageDelegate"/>.</summary>
     public sealed class InAppMessage
@@ -122,7 +122,9 @@ namespace HeraldSDK
                 Type = type == "modal" ? InAppMessageType.Modal
                     : type == "full" ? InAppMessageType.Full
                     : type == "html" ? InAppMessageType.Html
-                    : type == "survey" ? InAppMessageType.Survey : InAppMessageType.Slideup,
+                    : type == "survey" ? InAppMessageType.Survey
+                    : type == "screens" ? InAppMessageType.Screens
+                    : type == "tooltip" ? InAppMessageType.Tooltip : InAppMessageType.Slideup,
                 Priority = (int)(ContentCard.Number(j, "priority") ?? 0),
                 Header = ContentCard.Text(j, "header"),
                 Body = ContentCard.Text(j, "body"),
