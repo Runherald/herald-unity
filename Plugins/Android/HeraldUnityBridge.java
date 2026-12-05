@@ -175,6 +175,12 @@ public final class HeraldUnityBridge {
 
     public static String heraldId() { return Herald.getHeraldId(); }
 
+    /** The experience's value as JSON, or null. */
+    public static String experience(String key) {
+        java.util.Map<String, Object> value = Herald.experience(key);
+        return value == null ? null : new JSONObject(value).toString();
+    }
+
     public static void track(String event, String propertiesJson, String schemaVersion) {
         Herald.track(event, map(propertiesJson), nullIfEmpty(schemaVersion));
     }

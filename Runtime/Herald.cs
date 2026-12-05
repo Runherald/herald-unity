@@ -62,6 +62,14 @@ namespace HeraldSDK
         /// <summary>The identified person's User ID (XXXX-XXXX) for a "Support ID" line; null until known.</summary>
         public static string HeraldId => Platform.HeraldId;
 
+        /// <summary>
+        /// The signed-in person's value for an experience (for example "onboarding_flow") from the last sync, or null:
+        /// before the first sync, for an unknown key, and for people who aren't signed in. Keep your own default then.
+        /// Reading a value reports experience_viewed once per session.
+        /// </summary>
+        public static IReadOnlyDictionary<string, object> Experience(string key) =>
+            Platform.ExperienceJson(key) is string json ? HeraldJson.Parse(json) as Dictionary<string, object> : null;
+
         // Events and attributes
 
         public static void Track(string eventName, IDictionary<string, object> properties = null, string schemaVersion = null) =>
@@ -217,6 +225,7 @@ namespace HeraldSDK
         void SetUserToken(string token);
         void Reset();
         string HeraldId { get; }
+        string ExperienceJson(string key);
         void Track(string eventName, string propertiesJson, string schemaVersion);
         void Screen(string name, string propertiesJson);
         void TrackPurchase(string productId, double price, string currency, int quantity, string propertiesJson);

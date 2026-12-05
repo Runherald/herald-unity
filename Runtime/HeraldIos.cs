@@ -15,6 +15,7 @@ namespace HeraldSDK
         [DllImport("__Internal")] static extern void HeraldUnity_setUserToken(string token);
         [DllImport("__Internal")] static extern void HeraldUnity_reset();
         [DllImport("__Internal")] static extern string HeraldUnity_heraldId();
+        [DllImport("__Internal")] static extern string HeraldUnity_experience(string key);
         [DllImport("__Internal")] static extern void HeraldUnity_track(string eventName, string propertiesJson, string schemaVersion);
         [DllImport("__Internal")] static extern void HeraldUnity_screen(string name, string propertiesJson);
         [DllImport("__Internal")] static extern void HeraldUnity_trackPurchase(string productId, double price, string currency, int quantity, string propertiesJson);
@@ -44,6 +45,7 @@ namespace HeraldSDK
         public void SetUserToken(string token) => HeraldUnity_setUserToken(token);
         public void Reset() => HeraldUnity_reset();
         public string HeraldId => HeraldUnity_heraldId();
+        public string ExperienceJson(string key) => HeraldUnity_experience(key);
         public void Track(string eventName, string propertiesJson, string schemaVersion) => HeraldUnity_track(eventName, propertiesJson, schemaVersion);
         public void Screen(string name, string propertiesJson) => HeraldUnity_screen(name, propertiesJson);
         public void TrackPurchase(string productId, double price, string currency, int quantity, string propertiesJson) =>

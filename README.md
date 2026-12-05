@@ -49,6 +49,7 @@ that holds messages during gameplay.
 |---|---|---|
 | `Configure(appKey, endpoint, options)` | `Herald.configure` + `useDefaultInAppUI()` | `Herald.configure` + `HeraldInAppPresenter.install()` |
 | `Identify`, `SetUserToken`, `Reset`, `HeraldId` | same names | same names |
+| `Experience(key)` (native 0.7.0) | `Herald.shared.experience` | `Herald.experience` |
 | `Track`, `Screen`, `TrackPurchase` | same names | same names |
 | `SetAttribute(s)`, `SetEmail`, `SetPhone` | same names | same names |
 | `RequestPushAuthorization()` | `requestPushAuthorization()` | `requestPushAuthorization(activity)` |

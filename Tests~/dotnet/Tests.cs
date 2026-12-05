@@ -25,6 +25,7 @@ internal static class Tests
         Run(nameof(WritesOptions), WritesOptions);
         Run(nameof(RoutesCallsToThePlatform), RoutesCallsToThePlatform);
         Run(nameof(MapsEmptyStringsToNull), MapsEmptyStringsToNull);
+        Run(nameof(ReadsExperiences), ReadsExperiences);
         Run(nameof(ReadsContentCards), ReadsContentCards);
         Run(nameof(KeepsCardsOnBadJson), KeepsCardsOnBadJson);
         Run(nameof(ReadsBanners), ReadsBanners);
@@ -154,6 +155,13 @@ internal static class Tests
             "SetEmail <null>",
         }), string.Join("|", fake.Calls), "calls");
         True(UnityEngine.Debug.Messages.Exists(m => m.Contains("LogClick called with a null card")), "null card warning");
+    }
+
+    static void ReadsExperiences()
+    {
+        UseFake();
+        Equal(1.0, (double)Herald.Experience("onboarding_flow")["steps"], "experience value");
+        True(Herald.Experience("unknown") == null, "unknown experience");
     }
 
     static void MapsEmptyStringsToNull()
@@ -324,6 +332,7 @@ internal static class Tests
         public void SetUserToken(string token) => Add("SetUserToken", token);
         public void Reset() => Add("Reset");
         public string HeraldId => "7K3M-9QXA";
+        public string ExperienceJson(string key) => key == "onboarding_flow" ? "{\"steps\":1}" : null;
         public void Track(string eventName, string propertiesJson, string schemaVersion) => Add("Track", eventName, propertiesJson, schemaVersion);
         public void Screen(string name, string propertiesJson) => Add("Screen", name, propertiesJson);
         public void TrackPurchase(string productId, double price, string currency, int quantity, string propertiesJson) =>

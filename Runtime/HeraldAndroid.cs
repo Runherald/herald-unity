@@ -33,6 +33,7 @@ namespace HeraldSDK
         public void SetUserToken(string token) => bridge.CallStatic("setUserToken", S(token));
         public void Reset() => bridge.CallStatic("reset");
         public string HeraldId => bridge.CallStatic<string>("heraldId");
+        public string ExperienceJson(string key) => bridge.CallStatic<string>("experience", key);
         public void Track(string eventName, string propertiesJson, string schemaVersion) => bridge.CallStatic("track", S(eventName), propertiesJson, S(schemaVersion));
         public void Screen(string name, string propertiesJson) => bridge.CallStatic("screen", S(name), propertiesJson);
         public void TrackPurchase(string productId, double price, string currency, int quantity, string propertiesJson) =>

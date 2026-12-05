@@ -74,6 +74,12 @@ public func HeraldUnity_heraldId() -> UnsafeMutablePointer<CChar>? {
     Herald.shared.heraldId.flatMap { strdup($0) }
 }
 
+/// The experience's value as JSON, or null. The caller (IL2CPP) frees the returned string.
+@_cdecl("HeraldUnity_experience")
+public func HeraldUnity_experience(_ key: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>? {
+    Herald.shared.experience(string(key) ?? "").flatMap { strdup(encode($0)) }
+}
+
 @_cdecl("HeraldUnity_track")
 public func HeraldUnity_track(_ event: UnsafePointer<CChar>?, _ propertiesJson: UnsafePointer<CChar>?, _ schemaVersion: UnsafePointer<CChar>?) {
     Herald.shared.track(string(event) ?? "", properties: values(propertiesJson), schemaVersion: string(schemaVersion))

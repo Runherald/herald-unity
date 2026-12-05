@@ -12,6 +12,7 @@ namespace HeraldSDK
         public void SetUserToken(string token) => Log("SetUserToken");
         public void Reset() => Log("Reset");
         public string HeraldId => null;
+        public string ExperienceJson(string key) => null;
         public void Track(string eventName, string propertiesJson, string schemaVersion) => Log("Track(" + eventName + ", " + propertiesJson + ")");
         public void Screen(string name, string propertiesJson) => Log("Screen(" + name + ", " + propertiesJson + ")");
         public void TrackPurchase(string productId, double price, string currency, int quantity, string propertiesJson) =>
