@@ -157,6 +157,26 @@ public func HeraldUnity_logCard(_ cardId: UnsafePointer<CChar>?, _ action: Int32
     }
 }
 
+/// The placement's banner as JSON (C#'s Banner.FromJson), or "null". Unity calls it on the main thread.
+@_cdecl("HeraldUnity_banner")
+public func HeraldUnity_banner(_ placement: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>? {
+    let banner = MainActor.assumeIsolated { Herald.shared.banner(for: string(placement) ?? "") }
+    return strdup(banner.map { encode(BannerJSON($0)) } ?? "null")
+}
+
+/// action: 0 impression, 1 click (C# CardAction).
+@_cdecl("HeraldUnity_logBanner")
+public func HeraldUnity_logBanner(_ bannerId: UnsafePointer<CChar>?, _ action: Int32) {
+    let id = string(bannerId)
+    Task { @MainActor in
+        guard let banner = Herald.shared.banners.banners.first(where: { $0.id == id }) else {
+            NSLog("[Herald] No banner with id %@; ignored", id ?? "nil")
+            return
+        }
+        if action == 0 { Herald.shared.logImpression(banner) } else { Herald.shared.logClick(banner) }
+    }
+}
+
 @_cdecl("HeraldUnity_showNext")
 public func HeraldUnity_showNext() {
     Herald.shared.showNext()
@@ -243,6 +263,25 @@ final class HeraldUnityBridge: InAppMessageDelegate {
 private func encode<T: Encodable>(_ value: T) -> String {
     guard let data = try? JSONEncoder().encode(value) else { return "null" }
     return String(decoding: data, as: UTF8.self)
+}
+
+/// The JSON C#'s Banner.FromJson reads. Times are epoch milliseconds.
+private struct BannerJSON: Encodable {
+    let id, placement: String
+    let title, body, imageUrl, cta, url, decisionId: String?
+    let expiresAt: Double?
+
+    init(_ b: Banner) {
+        id = b.id
+        placement = b.placement
+        title = b.title
+        body = b.body
+        imageUrl = b.imageUrl?.absoluteString
+        cta = b.cta
+        url = b.url?.absoluteString
+        decisionId = b.decisionId
+        expiresAt = b.expiresAt.map { ($0.timeIntervalSince1970 * 1000).rounded() }
+    }
 }
 
 /// The JSON C#'s ContentCard.FromJson reads. Times are epoch milliseconds.

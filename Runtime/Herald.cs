@@ -11,7 +11,7 @@ namespace HeraldSDK
     public static class Herald
     {
         /// <summary>The native SDK version this package wraps (herald-ios and herald-android).</summary>
-        public const string SdkVersion = "0.6.0";
+        public const string SdkVersion = "0.7.0";
 
         internal static IHeraldPlatform Platform = CreatePlatform();
 
@@ -115,6 +115,29 @@ namespace HeraldSDK
 
         public static void LogDismissal(ContentCard card) => LogCard(card, CardAction.Dismissal);
 
+        // Banners
+
+        /// <summary>
+        /// The banner for <paramref name="placement"/> (such as "home_top"), or null when there is none for this person.
+        /// Draw it yourself; report what happened with LogImpression (once per showing) and LogClick. Main thread only.
+        /// </summary>
+        public static Banner GetBanner(string placement)
+        {
+            try
+            {
+                return HeraldJson.Parse(Platform.BannerJson(placement ?? "")) is Dictionary<string, object> j ? Banner.FromJson(j) : null;
+            }
+            catch (FormatException e)
+            {
+                UnityEngine.Debug.LogError("[Herald] Unreadable banner from the native SDK: " + e.Message);
+                return null;
+            }
+        }
+
+        public static void LogImpression(Banner banner) => LogBanner(banner, CardAction.Impression);
+
+        public static void LogClick(Banner banner) => LogBanner(banner, CardAction.Click);
+
         // In-app messages
 
         /// <summary>Offers the highest-priority pending message now, ignoring the minimum interval.</summary>
@@ -130,6 +153,16 @@ namespace HeraldSDK
                 return;
             }
             Platform.LogCard(card.Id, action);
+        }
+
+        static void LogBanner(Banner banner, CardAction action)
+        {
+            if (banner == null)
+            {
+                UnityEngine.Debug.LogWarning("[Herald] Log" + action + " called with a null banner; ignored");
+                return;
+            }
+            Platform.LogBanner(banner.Id, action);
         }
 
         // Android sends a C# null as "" and maps it back, so "" must mean null on iOS too.
@@ -197,6 +230,9 @@ namespace HeraldSDK
         void WipeData();
         void RefreshContentCards();
         void LogCard(string cardId, CardAction action);
+        /// <summary>The placement's banner as JSON, or "null".</summary>
+        string BannerJson(string placement);
+        void LogBanner(string bannerId, CardAction action);
         void ShowNext();
     }
 }

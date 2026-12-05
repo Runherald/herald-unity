@@ -8,6 +8,7 @@ import android.util.Log;
 import androidx.activity.ComponentActivity;
 
 import com.herald.fcm.HeraldMessagingService;
+import com.herald.sdk.Banner;
 import com.herald.sdk.ContentCard;
 import com.herald.sdk.DeviceDataCollection;
 import com.herald.sdk.Herald;
@@ -217,6 +218,39 @@ public final class HeraldUnityBridge {
     }
 
     public static void showNext() { Herald.showNext(); }
+
+    /** The placement's banner as JSON (C#'s Banner.FromJson), or "null". */
+    public static String banner(String placement) {
+        Banner b = Herald.banner(placement == null ? "" : placement);
+        if (b == null) return "null";
+        JSONObject j = new JSONObject();
+        try {
+            j.put("id", b.getId());
+            j.put("placement", b.getPlacement());
+            j.put("title", b.getTitle());
+            j.put("body", b.getBody());
+            j.put("imageUrl", b.getImageUrl());
+            j.put("cta", b.getCta());
+            j.put("url", b.getUrl());
+            j.put("expiresAt", b.getExpiresAt());
+            j.put("decisionId", b.getDecisionId());
+        } catch (JSONException e) {
+            Log.e(TAG, "Couldn't encode the banner", e);
+            return "null";
+        }
+        return j.toString();
+    }
+
+    /** action: 0 impression, 1 click (C# CardAction). */
+    public static void logBanner(String bannerId, int action) {
+        for (Banner b : Herald.INSTANCE.getBanners().getValue()) {
+            if (!b.getId().equals(bannerId)) continue;
+            if (action == 0) Herald.logImpression(b);
+            else Herald.logClick(b);
+            return;
+        }
+        Log.w(TAG, "No banner with id " + bannerId + "; ignored");
+    }
 
     // JSON
 

@@ -29,6 +29,8 @@ namespace HeraldSDK
         [DllImport("__Internal")] static extern void HeraldUnity_refreshContentCards();
         [DllImport("__Internal")] static extern void HeraldUnity_logCard(string cardId, int action);
         [DllImport("__Internal")] static extern void HeraldUnity_showNext();
+        [DllImport("__Internal")] static extern string HeraldUnity_banner(string placement);
+        [DllImport("__Internal")] static extern void HeraldUnity_logBanner(string bannerId, int action);
 
         [MonoPInvokeCallback(typeof(CardsCallback))]
         static void OnCards(string json) => HeraldMainThread.Post(() => Herald.OnContentCards(json));
@@ -57,6 +59,8 @@ namespace HeraldSDK
         public void RefreshContentCards() => HeraldUnity_refreshContentCards();
         public void LogCard(string cardId, CardAction action) => HeraldUnity_logCard(cardId, (int)action);
         public void ShowNext() => HeraldUnity_showNext();
+        public string BannerJson(string placement) => HeraldUnity_banner(placement);
+        public void LogBanner(string bannerId, CardAction action) => HeraldUnity_logBanner(bannerId, (int)action);
     }
 }
 #endif

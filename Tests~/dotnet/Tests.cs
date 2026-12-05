@@ -27,6 +27,7 @@ internal static class Tests
         Run(nameof(MapsEmptyStringsToNull), MapsEmptyStringsToNull);
         Run(nameof(ReadsContentCards), ReadsContentCards);
         Run(nameof(KeepsCardsOnBadJson), KeepsCardsOnBadJson);
+        Run(nameof(ReadsBanners), ReadsBanners);
         Run(nameof(AsksTheInAppDelegate), AsksTheInAppDelegate);
         Run(nameof(PatchesUnityGradleFiles), PatchesUnityGradleFiles);
         Run(nameof(ChecksIosSettings), ChecksIosSettings);
@@ -207,6 +208,24 @@ internal static class Tests
         Equal("LogCard c1 Impression|LogCard c2 Dismissal", string.Join("|", fake.Calls));
     }
 
+    static void ReadsBanners()
+    {
+        var fake = new FakePlatform { BannerReply = "{\"id\":\"b1\",\"placement\":\"home_top\",\"title\":\"Spring sale\",\"cta\":\"Shop\",\"expiresAt\":1764160000000}" };
+        Herald.Platform = fake;
+        var b = Herald.GetBanner("home_top");
+        Equal("b1", b.Id);
+        Equal("home_top", b.Placement);
+        Equal("Spring sale", b.Title);
+        Equal(null, b.Body);
+        Equal("Shop", b.Cta);
+        Equal(1764160000000L, b.ExpiresAt.Value.ToUnixTimeMilliseconds());
+        fake.BannerReply = "null";
+        Equal(null, Herald.GetBanner("feed_top"));
+        Herald.LogImpression(b);
+        Herald.LogClick(b);
+        Equal("BannerJson home_top|BannerJson feed_top|LogBanner b1 Impression|LogBanner b1 Click", string.Join("|", fake.Calls));
+    }
+
     static void KeepsCardsOnBadJson()
     {
         Herald.OnContentCards(CardsJson);
@@ -320,6 +339,9 @@ internal static class Tests
         public void RefreshContentCards() => Add("RefreshContentCards");
         public void LogCard(string cardId, CardAction action) => Add("LogCard", cardId, action);
         public void ShowNext() => Add("ShowNext");
+        public string BannerReply = "null";
+        public string BannerJson(string placement) { Add("BannerJson", placement); return BannerReply; }
+        public void LogBanner(string bannerId, CardAction action) => Add("LogBanner", bannerId, action);
     }
 #endif
 }

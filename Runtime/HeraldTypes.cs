@@ -38,6 +38,39 @@ namespace HeraldSDK
         }
     }
 
+    /// <summary>The banner Herald picked for this person in one placement, for your own banner UI.</summary>
+    public sealed class Banner
+    {
+        public string Id { get; private set; }
+        /// <summary>The placement key, such as "home_top".</summary>
+        public string Placement { get; private set; }
+        public string Title { get; private set; }
+        public string Body { get; private set; }
+        public string ImageUrl { get; private set; }
+        public string Cta { get; private set; }
+        /// <summary>Deep link or web URL to open on click.</summary>
+        public string Url { get; private set; }
+        public DateTimeOffset? ExpiresAt { get; private set; }
+        public string DecisionId { get; private set; }
+
+        internal static Banner FromJson(Dictionary<string, object> j)
+        {
+            var expires = ContentCard.Number(j, "expiresAt");
+            return new Banner
+            {
+                Id = ContentCard.Text(j, "id"),
+                Placement = ContentCard.Text(j, "placement"),
+                Title = ContentCard.Text(j, "title"),
+                Body = ContentCard.Text(j, "body"),
+                ImageUrl = ContentCard.Text(j, "imageUrl"),
+                Cta = ContentCard.Text(j, "cta"),
+                Url = ContentCard.Text(j, "url"),
+                ExpiresAt = expires.HasValue ? DateTimeOffset.FromUnixTimeMilliseconds((long)expires.Value) : (DateTimeOffset?)null,
+                DecisionId = ContentCard.Text(j, "decisionId"),
+            };
+        }
+    }
+
     public enum ContentCardType { Classic, CaptionedImage, ImageOnly }
 
     /// <summary>A content card synced from Herald, for your own card UI.</summary>
