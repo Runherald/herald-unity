@@ -63,8 +63,8 @@ namespace HeraldSDK
         public static string HeraldId => Platform.HeraldId;
 
         /// <summary>
-        /// The signed-in person's value for an experience (for example "onboarding_flow") from the last sync, or null:
-        /// before the first sync, for an unknown key, and for people who aren't signed in. Keep your own default then.
+        /// The person's value for an experience (for example "onboarding_flow") from the last sync, or null:
+        /// before the first sync, for an unknown key. Keep your own default then.
         /// Reading a value reports experience_viewed once per session.
         /// </summary>
         public static IReadOnlyDictionary<string, object> Experience(string key) =>
