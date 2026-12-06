@@ -16,9 +16,9 @@ android {
 
 // Keep in step with Editor/HeraldAndroidGradle.cs.
 dependencies {
-    implementation("com.github.ender1311.herald-android:herald-core:0.6.0")
-    implementation("com.github.ender1311.herald-android:herald-ui:0.6.0")
-    implementation("com.github.ender1311.herald-android:herald-fcm:0.6.0")
+    implementation("com.github.ender1311.herald-android:herald-core:0.7.0")
+    implementation("com.github.ender1311.herald-android:herald-ui:0.7.0")
+    implementation("com.github.ender1311.herald-android:herald-fcm:0.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
