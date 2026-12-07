@@ -93,6 +93,15 @@ public class HeraldUnityBridgeTest {
         assertEquals(new HeraldOptions(), HeraldUnityBridge.options("{}"));
     }
 
+    // Audit K2-06: external-push capture can be turned off; timeouts arrive in seconds and round up to minutes.
+    @Test
+    public void readsExternalPushesAndSessionTimeouts() {
+        HeraldOptions o = HeraldUnityBridge.options("{\"trackExternalPushes\":false,\"foregroundSessionTimeoutSeconds\":45,\"backgroundSessionTimeoutSeconds\":120}");
+        assertEquals(false, o.getTrackExternalPushes());
+        assertEquals(Long.valueOf(1), o.getForegroundSessionTimeoutMinutes());
+        assertEquals(Long.valueOf(2), o.getBackgroundSessionTimeoutMinutes());
+    }
+
     @Test
     public void mapsEmptyStringsToNull() {
         assertNull(HeraldUnityBridge.nullIfEmpty(""));

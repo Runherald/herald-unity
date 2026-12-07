@@ -42,13 +42,17 @@ public func HeraldUnity_configure(
         case "error": c.logLevel = .error
         case "info": c.logLevel = .info
         case "debug": c.logLevel = .debug
-        default: c.logLevel = .warning
+        case "warning": c.logLevel = .warning
+        default: break // not set: keep the native default
         }
         if let v = options["flushIntervalSeconds"] as? Double { c.flushInterval = v }
         if let v = options["flushAt"] as? Int { c.flushAt = v }
         if let v = options["inAppMinimumIntervalSeconds"] as? Double { c.inAppMinimumInterval = v }
         if let v = options["trackLifecycleEvents"] as? Bool { c.trackLifecycleEvents = v }
         if let v = options["trackDeepLinks"] as? Bool { c.trackDeepLinks = v }
+        if let v = options["trackExternalPushes"] as? Bool { c.trackExternalPushes = v }
+        if let v = options["foregroundSessionTimeoutSeconds"] as? Double { c.foregroundSessionTimeout = v }
+        if let v = options["backgroundSessionTimeoutSeconds"] as? Double { c.backgroundSessionTimeout = v }
     }
     Task { @MainActor in HeraldUnityBridge.shared.start(onCards: onCards, shouldDisplay: shouldDisplay) }
 }
@@ -294,9 +298,10 @@ private struct BannerJSON: Encodable {
 private struct CardJSON: Encodable {
     let id: String
     let type: String
-    let title, body, cta, imageUrl, url, videoUrl, decisionId: String?
+    let title, body, cta, imageUrl, url, videoUrl, videoPosterUrl, decisionId: String?
     let extras: [String: HeraldValue]
-    let pinned, dismissible, viewed, clicked, dismissed: Bool
+    let pinned, dismissible, viewed, clicked, dismissed, videoAutoplay: Bool
+    let credit: CreditJSON?
     let categories: [String]
     let createdAt: Double
     let expiresAt: Double?
@@ -310,6 +315,9 @@ private struct CardJSON: Encodable {
         imageUrl = c.imageUrl?.absoluteString
         url = c.url?.absoluteString
         videoUrl = c.videoUrl?.absoluteString
+        videoPosterUrl = c.videoPosterUrl?.absoluteString
+        videoAutoplay = c.videoAutoplay
+        credit = c.credit.map { CreditJSON(name: $0.name, profileUrl: $0.profileUrl?.absoluteString, sourceUrl: $0.sourceUrl?.absoluteString) }
         decisionId = c.decisionId
         extras = c.extras
         pinned = c.pinned
@@ -321,6 +329,11 @@ private struct CardJSON: Encodable {
         createdAt = (c.createdAt.timeIntervalSince1970 * 1000).rounded()
         expiresAt = c.expiresAt.map { ($0.timeIntervalSince1970 * 1000).rounded() }
     }
+}
+
+private struct CreditJSON: Encodable {
+    let name: String
+    let profileUrl, sourceUrl: String?
 }
 
 /// The JSON C#'s InAppMessage.FromJson reads.

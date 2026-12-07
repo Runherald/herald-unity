@@ -9,32 +9,46 @@ namespace HeraldSDK
     /// <summary>Lowest level the native SDK writes to the unified log (iOS) or Logcat (Android).</summary>
     public enum HeraldLogLevel { None, Error, Warning, Info, Debug }
 
-    /// <summary>Settings for <see cref="Herald.Configure"/>. Each maps to the native setting of the same name.</summary>
+    /// <summary>
+    /// Settings for <see cref="Herald.Configure"/>. Each maps to the native setting of the same name; a null field keeps
+    /// the native SDK's default.
+    /// </summary>
     public sealed class HeraldOptions
     {
-        public DeviceDataCollection DeviceDataCollection = DeviceDataCollection.Standard;
-        public HeraldLogLevel LogLevel = HeraldLogLevel.Warning;
+        public DeviceDataCollection? DeviceDataCollection;
+        public HeraldLogLevel? LogLevel;
         /// <summary>Seconds between automatic flushes in the foreground.</summary>
-        public int FlushIntervalSeconds = 10;
+        public int? FlushIntervalSeconds;
         /// <summary>Queued event count that starts a flush.</summary>
-        public int FlushAt = 20;
+        public int? FlushAt;
         /// <summary>Minimum seconds between two triggered in-app messages.</summary>
-        public int InAppMinimumIntervalSeconds = 30;
-        public bool TrackLifecycleEvents = true;
-        public bool TrackDeepLinks = true;
+        public int? InAppMinimumIntervalSeconds;
+        public bool? TrackLifecycleEvents;
+        public bool? TrackDeepLinks;
+        /// <summary>Records a push your app sent itself (not from Herald) as <c>$external_push</c>. On by default.</summary>
+        public bool? TrackExternalPushes;
+        /// <summary>Foreground inactivity that ends a session. Android rounds up to whole minutes.</summary>
+        public int? ForegroundSessionTimeoutSeconds;
+        /// <summary>Time in the background that ends a session. Android rounds up to whole minutes.</summary>
+        public int? BackgroundSessionTimeoutSeconds;
 
         internal string ToJson()
         {
-            return HeraldJson.Serialize(new Dictionary<string, object>
+            var o = new Dictionary<string, object>
             {
-                { "deviceDataCollection", DeviceDataCollection == DeviceDataCollection.Minimal ? "minimal" : "standard" },
-                { "logLevel", LogLevel.ToString().ToLowerInvariant() },
+                { "deviceDataCollection", DeviceDataCollection?.ToString().ToLowerInvariant() },
+                { "logLevel", LogLevel?.ToString().ToLowerInvariant() },
                 { "flushIntervalSeconds", FlushIntervalSeconds },
                 { "flushAt", FlushAt },
                 { "inAppMinimumIntervalSeconds", InAppMinimumIntervalSeconds },
                 { "trackLifecycleEvents", TrackLifecycleEvents },
                 { "trackDeepLinks", TrackDeepLinks },
-            });
+                { "trackExternalPushes", TrackExternalPushes },
+                { "foregroundSessionTimeoutSeconds", ForegroundSessionTimeoutSeconds },
+                { "backgroundSessionTimeoutSeconds", BackgroundSessionTimeoutSeconds },
+            };
+            foreach (var key in new List<string>(o.Keys)) if (o[key] == null) o.Remove(key);
+            return HeraldJson.Serialize(o);
         }
     }
 
@@ -85,6 +99,12 @@ namespace HeraldSDK
         /// <summary>Deep link or web URL to open on click.</summary>
         public string Url { get; private set; }
         public string VideoUrl { get; private set; }
+        /// <summary>The video's poster image (the same as <see cref="ImageUrl"/>).</summary>
+        public string VideoPosterUrl { get; private set; }
+        /// <summary>Play the video muted and looped while the card is on screen.</summary>
+        public bool VideoAutoplay { get; private set; }
+        /// <summary>Attribution for a stock photo or video; show it with the media. Null when there is none.</summary>
+        public MediaCredit Credit { get; private set; }
         /// <summary>Custom key-value data: string, double, bool, null, List&lt;object&gt; or Dictionary&lt;string, object&gt; values.</summary>
         public IReadOnlyDictionary<string, object> Extras { get; private set; }
         public bool Pinned { get; private set; }
@@ -114,6 +134,11 @@ namespace HeraldSDK
                 ImageUrl = Text(j, "imageUrl"),
                 Url = Text(j, "url"),
                 VideoUrl = Text(j, "videoUrl"),
+                VideoPosterUrl = Text(j, "videoPosterUrl"),
+                VideoAutoplay = Flag(j, "videoAutoplay"),
+                Credit = j.TryGetValue("credit", out var cr) && cr is Dictionary<string, object> credit && Text(credit, "name") != null
+                    ? new MediaCredit { Name = Text(credit, "name"), ProfileUrl = Text(credit, "profileUrl"), SourceUrl = Text(credit, "sourceUrl") }
+                    : null,
                 Extras = j.TryGetValue("extras", out var e) && e is Dictionary<string, object> extras ? extras : new Dictionary<string, object>(),
                 Pinned = Flag(j, "pinned"),
                 Dismissible = Flag(j, "dismissible"),
@@ -130,6 +155,15 @@ namespace HeraldSDK
         internal static string Text(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) ? v as string : null;
         internal static bool Flag(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) && v is bool b && b;
         internal static double? Number(Dictionary<string, object> j, string key) => j.TryGetValue(key, out var v) && v is double d ? d : (double?)null;
+    }
+
+    /// <summary>Who made a stock photo or video, and where it came from.</summary>
+    public sealed class MediaCredit
+    {
+        public string Name { get; internal set; }
+        public string ProfileUrl { get; internal set; }
+        /// <summary>The photo or video on its provider's site.</summary>
+        public string SourceUrl { get; internal set; }
     }
 
     public enum InAppMessageType { Slideup, Modal, Full, Html, Survey, Screens, Tooltip }

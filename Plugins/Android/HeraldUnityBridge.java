@@ -16,6 +16,7 @@ import com.herald.sdk.HeraldOptions;
 import com.herald.sdk.InAppDisplayDecision;
 import com.herald.sdk.InAppMessage;
 import com.herald.sdk.LogLevel;
+import com.herald.sdk.MediaCredit;
 import com.herald.ui.HeraldInAppPresenter;
 
 import org.json.JSONArray;
@@ -56,8 +57,12 @@ public final class HeraldUnityBridge {
             Log.w(TAG, "Herald.Configure called more than once; ignored");
             return;
         }
-        configured = true;
+        if (activity == null) {
+            Log.e(TAG, "Herald.Configure: no current activity yet; the SDK did not start. Call Configure again once the activity exists.");
+            return;
+        }
         Herald.configure(activity, appKey, endpoint, options(optionsJson));
+        configured = true; // only once herald-core started, so a failed call can be retried
         // Registered after herald-core's callbacks, so whatever the probe sees, herald-core saw too.
         final LifecycleProbe probe = new LifecycleProbe(activity);
         activity.getApplication().registerActivityLifecycleCallbacks(probe);
@@ -143,29 +148,37 @@ public final class HeraldUnityBridge {
         @Override public void onActivityDestroyed(Activity activity) {}
     }
 
+    /** Only the fields C# set; every other one keeps herald-core's default. */
+    @SuppressWarnings("deprecation")
     static HeraldOptions options(String json) {
         JSONObject o = object(json);
-        String level = o.optString("logLevel", "warning");
+        HeraldOptions d = new HeraldOptions();
+        String level = o.optString("logLevel");
         LogLevel logLevel = "debug".equals(level) ? LogLevel.DEBUG
             : "info".equals(level) ? LogLevel.INFO
+            : "warning".equals(level) ? LogLevel.WARN
             : "error".equals(level) ? LogLevel.ERROR
-            : "none".equals(level) ? LogLevel.NONE : LogLevel.WARN;
+            : "none".equals(level) ? LogLevel.NONE : d.getLogLevel();
+        String data = o.optString("deviceDataCollection");
         return new HeraldOptions(
-            "minimal".equals(o.optString("deviceDataCollection")) ? DeviceDataCollection.MINIMAL : DeviceDataCollection.STANDARD,
-            o.optLong("flushIntervalSeconds", 10),
-            o.optInt("flushAt", 20),
-            30L, // sessionTimeoutMinutes (deprecated): the default
-            o.optLong("inAppMinimumIntervalSeconds", 30),
+            "minimal".equals(data) ? DeviceDataCollection.MINIMAL : "standard".equals(data) ? DeviceDataCollection.STANDARD : d.getDeviceDataCollection(),
+            o.optLong("flushIntervalSeconds", d.getFlushIntervalSeconds()),
+            o.optInt("flushAt", d.getFlushAt()),
+            d.getSessionTimeoutMinutes(),
+            o.optLong("inAppMinimumIntervalSeconds", d.getInAppMinimumIntervalSeconds()),
             logLevel,
-            true, // trackExternalPushes
-            null, // foregroundSessionTimeoutMinutes
-            null, // backgroundSessionTimeoutMinutes
-            o.optBoolean("trackLifecycleEvents", true),
-            o.optBoolean("trackDeepLinks", true),
-            false, // trackDeepLinkQuery
-            30L // maxQueuedEventAgeDays
+            o.optBoolean("trackExternalPushes", d.getTrackExternalPushes()),
+            o.has("foregroundSessionTimeoutSeconds") ? minutes(o.optLong("foregroundSessionTimeoutSeconds")) : d.getForegroundSessionTimeoutMinutes(),
+            o.has("backgroundSessionTimeoutSeconds") ? minutes(o.optLong("backgroundSessionTimeoutSeconds")) : d.getBackgroundSessionTimeoutMinutes(),
+            o.optBoolean("trackLifecycleEvents", d.getTrackLifecycleEvents()),
+            o.optBoolean("trackDeepLinks", d.getTrackDeepLinks()),
+            d.getTrackDeepLinkQuery(),
+            d.getMaxQueuedEventAgeDays()
         );
     }
+
+    /** Seconds rounded up to minutes, as React Native and Flutter do: flooring 1-59 s to 0 would end the session on every call. */
+    static Long minutes(long seconds) { return (long) Math.ceil(seconds / 60.0); }
 
     public static void identify(String userId, String traitsJson) { Herald.identify(userId, map(traitsJson)); }
 
@@ -311,6 +324,12 @@ public final class HeraldUnityBridge {
                 j.put("imageUrl", c.getImageUrl());
                 j.put("url", c.getUrl());
                 j.put("videoUrl", c.getVideoUrl());
+                j.put("videoPosterUrl", c.getVideoPosterUrl());
+                j.put("videoAutoplay", c.getVideoAutoplay());
+                MediaCredit credit = c.getCredit();
+                if (credit != null) {
+                    j.put("credit", new JSONObject().put("name", credit.getName()).put("profileUrl", credit.getProfileUrl()).put("sourceUrl", credit.getSourceUrl()));
+                }
                 j.put("extras", JSONObject.wrap(c.getExtras()));
                 j.put("pinned", c.getPinned());
                 j.put("dismissible", c.getDismissible());
