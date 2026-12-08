@@ -19,10 +19,10 @@ Docs: heraldsdk.com/docs/overview/install-unity.
 Package Manager > **+** > **Add package from git URL**:
 
 ```
-https://github.com/ender1311/herald.git?path=sdks/unity
+https://github.com/Runherald/herald-unity.git#0.7.0
 ```
 
-or in `Packages/manifest.json`: `"com.herald.sdk": "https://github.com/ender1311/herald.git?path=sdks/unity"`.
+or in `Packages/manifest.json`: `"com.herald.sdk": "https://github.com/Runherald/herald-unity.git#0.7.0"`.
 Append `#<tag or commit>` to pin a version.
 
 The herald repo is private, so today that URL only works for people with access to it (Unity uses your git

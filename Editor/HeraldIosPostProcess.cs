@@ -15,7 +15,7 @@ namespace HeraldSDK.Editor
     /// </summary>
     public static class HeraldIosPostProcess
     {
-        public const string PackageUrl = "https://github.com/ender1311/herald-ios";
+        public const string PackageUrl = "https://github.com/Runherald/herald-ios";
 
         [PostProcessBuild(100)]
         public static void OnPostprocessBuild(BuildTarget target, string path)

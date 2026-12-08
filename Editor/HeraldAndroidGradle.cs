@@ -31,9 +31,9 @@ namespace HeraldSDK.Editor
 
         // Keep in step with Tests~/android/build.gradle.kts.
         internal static readonly string Dependencies =
-            "    implementation 'com.github.ender1311.herald-android:herald-core:" + Herald.SdkVersion + "'\n" +
-            "    implementation 'com.github.ender1311.herald-android:herald-ui:" + Herald.SdkVersion + "'\n" +
-            "    implementation 'com.github.ender1311.herald-android:herald-fcm:" + Herald.SdkVersion + "'\n" +
+            "    implementation 'com.github.Runherald.herald-android:herald-core:" + Herald.SdkVersion + "'\n" +
+            "    implementation 'com.github.Runherald.herald-android:herald-ui:" + Herald.SdkVersion + "'\n" +
+            "    implementation 'com.github.Runherald.herald-android:herald-fcm:" + Herald.SdkVersion + "'\n" +
             "    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'\n";
 
         internal const string JitPack = "maven { url 'https://jitpack.io' }";
