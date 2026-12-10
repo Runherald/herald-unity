@@ -115,8 +115,10 @@ internal static class Tests
 
     static void WritesOptions()
     {
-        Equal("{\"deviceDataCollection\":\"standard\",\"logLevel\":\"warning\",\"flushIntervalSeconds\":10,\"flushAt\":20,"
-            + "\"inAppMinimumIntervalSeconds\":30,\"trackLifecycleEvents\":true,\"trackDeepLinks\":true}", new HeraldOptions().ToJson());
+        // Audit K2-06: only the fields the app set, so the native defaults apply to the rest.
+        Equal("{}", new HeraldOptions().ToJson());
+        Equal("{\"trackExternalPushes\":false,\"foregroundSessionTimeoutSeconds\":45}",
+            new HeraldOptions { TrackExternalPushes = false, ForegroundSessionTimeoutSeconds = 45 }.ToJson());
         var custom = new HeraldOptions { DeviceDataCollection = DeviceDataCollection.Minimal, LogLevel = HeraldLogLevel.Debug, TrackDeepLinks = false };
         var parsed = (Dictionary<string, object>)HeraldJson.Parse(custom.ToJson());
         Equal("minimal", (string)parsed["deviceDataCollection"]);
@@ -177,7 +179,8 @@ internal static class Tests
     // The shape HeraldUnityBridge.swift (CardJSON) and HeraldUnityBridge.java (cardsJson) write.
     const string CardsJson = "[{\"id\":\"c1\",\"type\":\"captioned_image\",\"title\":\"Hi\",\"body\":\"B\",\"cta\":\"Go\",\"imageUrl\":\"https://i\","
         + "\"url\":\"app://x\",\"extras\":{\"rank\":2,\"tags\":[\"a\"]},\"pinned\":true,\"dismissible\":false,\"categories\":[\"news\"],"
-        + "\"createdAt\":1764150000000,\"expiresAt\":1764160000000,\"viewed\":true,\"clicked\":false,\"dismissed\":false,\"decisionId\":\"d1\"},"
+        + "\"createdAt\":1764150000000,\"expiresAt\":1764160000000,\"viewed\":true,\"clicked\":false,\"dismissed\":false,\"decisionId\":\"d1\","
+        + "\"videoUrl\":\"https://v\",\"videoPosterUrl\":\"https://i\",\"videoAutoplay\":true,\"credit\":{\"name\":\"Ana\",\"sourceUrl\":\"https://s\"}},"
         + "{\"id\":\"c2\",\"type\":\"classic\",\"extras\":{},\"pinned\":false,\"dismissible\":true,\"categories\":[],\"createdAt\":0,"
         + "\"viewed\":false,\"clicked\":false,\"dismissed\":false}]";
 
@@ -206,10 +209,19 @@ internal static class Tests
         Equal(1764160000000L, c.ExpiresAt.Value.ToUnixTimeMilliseconds());
         Equal(true, c.Viewed);
         Equal("d1", c.DecisionId);
+        // Audit K2-01: video poster, autoplay and media credit reach C#.
+        Equal("https://v", c.VideoUrl);
+        Equal("https://i", c.VideoPosterUrl);
+        Equal(true, c.VideoAutoplay);
+        Equal("Ana", c.Credit.Name);
+        Equal(null, c.Credit.ProfileUrl);
+        Equal("https://s", c.Credit.SourceUrl);
         var plain = Herald.ContentCards[1];
         Equal(ContentCardType.Classic, plain.Type);
         Equal(null, plain.Title);
         Equal(null, plain.ExpiresAt);
+        Equal(false, plain.VideoAutoplay);
+        Equal(null, plain.Credit);
 
         Herald.LogImpression(c);
         Herald.LogDismissal(plain);
