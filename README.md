@@ -1,6 +1,6 @@
 # Herald SDK for Unity
 
-`com.herald.sdk` is a Unity package with a C# API over the native Herald SDKs: herald-ios (Swift Package Manager) on
+`com.herald.sdk` is a Unity package with a C# API over the native [Herald](https://runherald.com) SDKs: herald-ios (Swift Package Manager) on
 iOS and herald-android (JitPack) on Android. It is a thin wrapper: every call goes to the native SDK, which does the
 work (queueing, sessions, push, the in-app message presenter). In the Editor and on other platforms each call is logged
 and nothing is sent.
