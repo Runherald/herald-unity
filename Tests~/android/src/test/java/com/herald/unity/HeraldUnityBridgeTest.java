@@ -114,4 +114,12 @@ public class HeraldUnityBridgeTest {
         int[] px = HeraldUnityBridge.anchorPixels(0.1f, 0.75f, 0.2f, 0.05f, 0, 63, 1080, 2340);
         assertEquals(Arrays.asList(108, 1818, 216, 117), Arrays.asList(px[0], px[1], px[2], px[3]));
     }
+
+    @Test
+    public void anchorProxySitsFromTheLeftEvenInRtl() {
+        android.widget.FrameLayout.LayoutParams p = HeraldUnityBridge.anchorParams(new int[] {108, 1818, 216, 117});
+        assertEquals(android.view.Gravity.TOP | android.view.Gravity.LEFT, p.gravity);
+        assertEquals(108, p.leftMargin);
+        assertEquals(1818, p.topMargin);
+    }
 }

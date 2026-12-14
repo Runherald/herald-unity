@@ -342,6 +342,7 @@ internal static class Tests
         UnityEngine.Screen.height = 2000;
         // 100 px from the left, its bottom edge 400 px above the screen's bottom: its top is 1500 px from the top.
         Herald.RegisterAnchor("log-workout", new UnityEngine.Rect(100, 400, 200, 100));
+        Herald.RegisterAnchor("log-workout", new UnityEngine.Rect(100, 400, 200, 100)); // unchanged: not sent
         Herald.UnregisterAnchor("log-workout");
         Equal("RegisterAnchor log-workout 0.1 0.75 0.2 0.05|UnregisterAnchor log-workout", string.Join("|", fake.Calls), "anchor calls");
     }

@@ -157,16 +157,26 @@ namespace HeraldSDK
         /// Registers the anchor <paramref name="id"/> that tooltip messages point at (for example "log-workout") at
         /// <paramref name="screenRect"/>: Unity screen pixels, origin at the bottom left (as Camera.WorldToScreenPoint
         /// and RectTransformUtility.WorldToScreenPoint give). The native SDK keeps an invisible stand-in there that never
-        /// takes touches; call it again when the rect moves.
+        /// takes touches; call it again when the rect moves (an unchanged rect is not sent again). Register each id once on screen.
         /// </summary>
         public static void RegisterAnchor(string id, UnityEngine.Rect screenRect)
         {
+            id = id ?? "";
             var f = ScreenFractions(screenRect, UnityEngine.Screen.width, UnityEngine.Screen.height);
-            Platform.RegisterAnchor(id ?? "", f.x, f.y, f.width, f.height);
+            // Games may call it every frame: send only a changed rect, so the window isn't laid out again each frame.
+            if (anchors.TryGetValue(id, out var last) && last.Equals(f)) return;
+            anchors[id] = f;
+            Platform.RegisterAnchor(id, f.x, f.y, f.width, f.height);
         }
 
-        /// <summary>Removes the anchor's stand-in: a tooltip pointing at it closes or waits.</summary>
-        public static void UnregisterAnchor(string id) => Platform.UnregisterAnchor(id ?? "");
+        /// <summary>Removes the anchor's stand-in: a tooltip that hasn't shown yet waits until the anchor is back.</summary>
+        public static void UnregisterAnchor(string id)
+        {
+            anchors.Remove(id ?? "");
+            Platform.UnregisterAnchor(id ?? "");
+        }
+
+        static readonly Dictionary<string, UnityEngine.Rect> anchors = new Dictionary<string, UnityEngine.Rect>();
 
         /// <summary>A screen rect (pixels, origin bottom left) as fractions of the screen from its top left.</summary>
         internal static UnityEngine.Rect ScreenFractions(UnityEngine.Rect r, float width, float height) =>

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -258,9 +259,7 @@ public final class HeraldUnityBridge {
             int[] origin = new int[2];
             content.getLocationInWindow(origin);
             int[] b = anchorPixels(x, y, width, height, origin[0], origin[1], content.getWidth(), content.getHeight());
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(b[2], b[3]);
-            params.leftMargin = b[0];
-            params.topMargin = b[1];
+            FrameLayout.LayoutParams params = anchorParams(b);
             View view = anchorProxies.get(id);
             if (view != null && view.getParent() == decor) {
                 view.setLayoutParams(params);
@@ -283,6 +282,15 @@ public final class HeraldUnityBridge {
     private static void removeAnchor(String id) {
         View view = anchorProxies.remove(id);
         if (view != null && view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+    }
+
+    /** On the decor view at the window's top left. LEFT, not START: START would put it at the right edge in a right-to-left layout. */
+    static FrameLayout.LayoutParams anchorParams(int[] b) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(b[2], b[3]);
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        params.leftMargin = b[0];
+        params.topMargin = b[1];
+        return params;
     }
 
     /** Screen fractions as window pixels in a view at (left, top) of size width x height: left, top, width, height. */
