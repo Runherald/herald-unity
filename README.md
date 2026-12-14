@@ -10,7 +10,7 @@ Docs: heraldsdk.com/docs/overview/install-unity.
 ## Requirements
 
 - Unity 6 (6000.0) or later, IL2CPP.
-- iOS: Target minimum iOS Version 16.0 (the build fails with a message otherwise). Xcode 16.
+- iOS: Target minimum iOS Version 16.0 (the build fails with a message otherwise). Xcode 16 or later; App Store uploads need Xcode 26 (Apple's requirement since 2026-04-28).
 - Android: minimum API level 26, Application Entry Point **GameActivity** (the native in-app presenter needs a
   `ComponentActivity`; with the legacy Activity entry point in-app messages wait and a warning is logged).
 
