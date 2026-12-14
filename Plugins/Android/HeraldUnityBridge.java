@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.activity.ComponentActivity;
 
@@ -18,6 +21,7 @@ import com.herald.sdk.InAppMessage;
 import com.herald.sdk.LogLevel;
 import com.herald.sdk.MediaCredit;
 import com.herald.ui.HeraldInAppPresenter;
+import com.herald.ui.TooltipMessageViewKt;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -26,6 +30,7 @@ import org.json.JSONObject;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -237,6 +242,56 @@ public final class HeraldUnityBridge {
     }
 
     public static void showNext() { Herald.showNext(); }
+
+    // Tooltip anchors: invisible stand-ins for anchors that Unity draws, laid over the window at the anchor's rect.
+    // They never take touches or TalkBack focus, and herald-ui's tooltip points at them through the native
+    // registerAnchor. Removing one takes the anchor off screen. Touched on the UI thread only.
+    private static final Map<String, View> anchorProxies = new HashMap<>();
+
+    /** x, y, width and height are fractions of the screen from its top left (C# converts Unity's screen pixels). */
+    public static void registerAnchor(final Activity activity, final String id, final float x, final float y, final float width, final float height) {
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+            // Unity's view fills the window's content area.
+            View content = activity.findViewById(android.R.id.content);
+            int[] origin = new int[2];
+            content.getLocationInWindow(origin);
+            int[] b = anchorPixels(x, y, width, height, origin[0], origin[1], content.getWidth(), content.getHeight());
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(b[2], b[3]);
+            params.leftMargin = b[0];
+            params.topMargin = b[1];
+            View view = anchorProxies.get(id);
+            if (view != null && view.getParent() == decor) {
+                view.setLayoutParams(params);
+            } else {
+                removeAnchor(id); // left on another activity's window
+                view = new View(activity);
+                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                decor.addView(view, params);
+                anchorProxies.put(id, view);
+            }
+            // Every update: a tooltip that waited while the anchor was off screen is offered again.
+            TooltipMessageViewKt.registerAnchor(Herald.INSTANCE, id, view);
+        });
+    }
+
+    public static void unregisterAnchor(final Activity activity, final String id) {
+        if (activity != null) activity.runOnUiThread(() -> removeAnchor(id));
+    }
+
+    private static void removeAnchor(String id) {
+        View view = anchorProxies.remove(id);
+        if (view != null && view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+    }
+
+    /** Screen fractions as window pixels in a view at (left, top) of size width x height: left, top, width, height. */
+    static int[] anchorPixels(float x, float y, float width, float height, int left, int top, int viewWidth, int viewHeight) {
+        return new int[] {
+            left + Math.round(x * viewWidth), top + Math.round(y * viewHeight),
+            Math.round(width * viewWidth), Math.round(height * viewHeight),
+        };
+    }
 
     /** The placement's banner as JSON (C#'s Banner.FromJson), or "null". */
     public static String banner(String placement) {

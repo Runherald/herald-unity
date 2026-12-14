@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Herald.RegisterAnchor(id, screenRect)` (Unity screen pixels, origin bottom left) and `Herald.UnregisterAnchor(id)` for
+  tooltip anchors, through an invisible stand-in view over the window on iOS and Android. Before, tooltip campaigns never
+  showed in Unity games.
+
 ## 0.7.0
 
 Released 2026-12-08. The first Unity package (`com.herald.sdk`). It pins herald-ios and herald-android 0.7.0: configure,

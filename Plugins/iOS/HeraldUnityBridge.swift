@@ -192,6 +192,53 @@ public func HeraldUnity_showNext() {
     Herald.shared.showNext()
 }
 
+/// x, y, width and height are fractions of the screen from its top left (C# converts Unity's screen pixels). Unity calls
+/// it on the main thread.
+@_cdecl("HeraldUnity_registerAnchor")
+public func HeraldUnity_registerAnchor(_ id: UnsafePointer<CChar>?, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+    let id = string(id) ?? ""
+    MainActor.assumeIsolated { AnchorProxies.set(id, CGRect(x: x, y: y, width: width, height: height)) }
+}
+
+@_cdecl("HeraldUnity_unregisterAnchor")
+public func HeraldUnity_unregisterAnchor(_ id: UnsafePointer<CChar>?) {
+    let id = string(id) ?? ""
+    MainActor.assumeIsolated { AnchorProxies.remove(id) }
+}
+
+/// Invisible stand-ins for anchors that Unity draws: laid over the app's window at the anchor's rect, they never take
+/// touches, and HeraldUI's tooltip points at them through the native `registerAnchor`. Removing one takes the anchor
+/// off screen (the SDK holds it weakly and needs a window).
+@MainActor
+enum AnchorProxies {
+    private static var views: [String: UIView] = [:]
+
+    /// `fraction` of the screen from its top left; Unity's view fills the app's window.
+    static func set(_ id: String, _ fraction: CGRect) {
+        guard let window = appWindow else { return }
+        let view = views[id] ?? UIView()
+        view.isUserInteractionEnabled = false
+        view.frame = frame(fraction, in: window.bounds.size)
+        if view.superview !== window { window.addSubview(view) }
+        views[id] = view
+        // Every update: a tooltip that waited while the anchor was off screen is offered again.
+        Herald.registerAnchor(id, view)
+    }
+
+    static func remove(_ id: String) { views.removeValue(forKey: id)?.removeFromSuperview() }
+
+    static func frame(_ fraction: CGRect, in size: CGSize) -> CGRect {
+        CGRect(x: fraction.minX * size.width, y: fraction.minY * size.height,
+               width: fraction.width * size.width, height: fraction.height * size.height)
+    }
+
+    /// The app's own window, not Herald's message overlay (one level above).
+    private static var appWindow: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .first { $0.windowLevel == .normal && !$0.isHidden }
+    }
+}
+
 // Push, called from HeraldUnityLoader.m
 
 /// Installs the notification center delegate. Called when the app finishes launching, before a tap that launched it is

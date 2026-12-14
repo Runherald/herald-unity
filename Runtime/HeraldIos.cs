@@ -30,6 +30,8 @@ namespace HeraldSDK
         [DllImport("__Internal")] static extern void HeraldUnity_refreshContentCards();
         [DllImport("__Internal")] static extern void HeraldUnity_logCard(string cardId, int action);
         [DllImport("__Internal")] static extern void HeraldUnity_showNext();
+        [DllImport("__Internal")] static extern void HeraldUnity_registerAnchor(string id, double x, double y, double width, double height);
+        [DllImport("__Internal")] static extern void HeraldUnity_unregisterAnchor(string id);
         [DllImport("__Internal")] static extern string HeraldUnity_banner(string placement);
         [DllImport("__Internal")] static extern void HeraldUnity_logBanner(string bannerId, int action);
 
@@ -61,6 +63,8 @@ namespace HeraldSDK
         public void RefreshContentCards() => HeraldUnity_refreshContentCards();
         public void LogCard(string cardId, CardAction action) => HeraldUnity_logCard(cardId, (int)action);
         public void ShowNext() => HeraldUnity_showNext();
+        public void RegisterAnchor(string id, float x, float y, float width, float height) => HeraldUnity_registerAnchor(id, x, y, width, height);
+        public void UnregisterAnchor(string id) => HeraldUnity_unregisterAnchor(id);
         public string BannerJson(string placement) => HeraldUnity_banner(placement);
         public void LogBanner(string bannerId, CardAction action) => HeraldUnity_logBanner(bannerId, (int)action);
     }

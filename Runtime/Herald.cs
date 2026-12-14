@@ -151,6 +151,27 @@ namespace HeraldSDK
         /// <summary>Offers the highest-priority pending message now, ignoring the minimum interval.</summary>
         public static void ShowNext() => Platform.ShowNext();
 
+        // Tooltip anchors
+
+        /// <summary>
+        /// Registers the anchor <paramref name="id"/> that tooltip messages point at (for example "log-workout") at
+        /// <paramref name="screenRect"/>: Unity screen pixels, origin at the bottom left (as Camera.WorldToScreenPoint
+        /// and RectTransformUtility.WorldToScreenPoint give). The native SDK keeps an invisible stand-in there that never
+        /// takes touches; call it again when the rect moves.
+        /// </summary>
+        public static void RegisterAnchor(string id, UnityEngine.Rect screenRect)
+        {
+            var f = ScreenFractions(screenRect, UnityEngine.Screen.width, UnityEngine.Screen.height);
+            Platform.RegisterAnchor(id ?? "", f.x, f.y, f.width, f.height);
+        }
+
+        /// <summary>Removes the anchor's stand-in: a tooltip pointing at it closes or waits.</summary>
+        public static void UnregisterAnchor(string id) => Platform.UnregisterAnchor(id ?? "");
+
+        /// <summary>A screen rect (pixels, origin bottom left) as fractions of the screen from its top left.</summary>
+        internal static UnityEngine.Rect ScreenFractions(UnityEngine.Rect r, float width, float height) =>
+            new UnityEngine.Rect(r.x / width, 1 - r.yMax / height, r.width / width, r.height / height);
+
         // Internals
 
         static void LogCard(ContentCard card, CardAction action)
@@ -243,5 +264,8 @@ namespace HeraldSDK
         string BannerJson(string placement);
         void LogBanner(string bannerId, CardAction action);
         void ShowNext();
+        /// <summary>x, y, width and height are fractions of the screen from its top left.</summary>
+        void RegisterAnchor(string id, float x, float y, float width, float height);
+        void UnregisterAnchor(string id);
     }
 }

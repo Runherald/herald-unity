@@ -30,6 +30,7 @@ internal static class Tests
         Run(nameof(KeepsCardsOnBadJson), KeepsCardsOnBadJson);
         Run(nameof(ReadsBanners), ReadsBanners);
         Run(nameof(AsksTheInAppDelegate), AsksTheInAppDelegate);
+        Run(nameof(SendsAnchorsAsScreenFractions), SendsAnchorsAsScreenFractions);
         Run(nameof(PatchesUnityGradleFiles), PatchesUnityGradleFiles);
         Run(nameof(ChecksIosSettings), ChecksIosSettings);
         Console.WriteLine(passed + " passed, " + failed + " failed");
@@ -334,6 +335,17 @@ internal static class Tests
             HeraldIosPostProcess.EnableRemoteNotifications("x\n#define UNITY_USES_REMOTE_NOTIFICATIONS 0\ny"));
     }
 
+    static void SendsAnchorsAsScreenFractions()
+    {
+        var fake = UseFake();
+        UnityEngine.Screen.width = 1000;
+        UnityEngine.Screen.height = 2000;
+        // 100 px from the left, its bottom edge 400 px above the screen's bottom: its top is 1500 px from the top.
+        Herald.RegisterAnchor("log-workout", new UnityEngine.Rect(100, 400, 200, 100));
+        Herald.UnregisterAnchor("log-workout");
+        Equal("RegisterAnchor log-workout 0.1 0.75 0.2 0.05|UnregisterAnchor log-workout", string.Join("|", fake.Calls), "anchor calls");
+    }
+
     sealed class FakePlatform : IHeraldPlatform
     {
         public readonly List<string> Calls = new List<string>();
@@ -360,6 +372,10 @@ internal static class Tests
         public void RefreshContentCards() => Add("RefreshContentCards");
         public void LogCard(string cardId, CardAction action) => Add("LogCard", cardId, action);
         public void ShowNext() => Add("ShowNext");
+        public void RegisterAnchor(string id, float x, float y, float width, float height) =>
+            Add("RegisterAnchor", id, F(x), F(y), F(width), F(height));
+        public void UnregisterAnchor(string id) => Add("UnregisterAnchor", id);
+        static string F(float v) => v.ToString(CultureInfo.InvariantCulture);
         public string BannerReply = "null";
         public string BannerJson(string placement) { Add("BannerJson", placement); return BannerReply; }
         public void LogBanner(string bannerId, CardAction action) => Add("LogBanner", bannerId, action);

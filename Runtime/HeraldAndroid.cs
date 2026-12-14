@@ -49,6 +49,15 @@ namespace HeraldSDK
         public void RefreshContentCards() => bridge.CallStatic("refreshContentCards");
         public void LogCard(string cardId, CardAction action) => bridge.CallStatic("logCard", S(cardId), (int)action);
         public void ShowNext() => bridge.CallStatic("showNext");
+        // Games may call these every frame: free the activity's JNI reference at once instead of at garbage collection.
+        public void RegisterAnchor(string id, float x, float y, float width, float height)
+        {
+            using (var activity = CurrentActivity()) bridge.CallStatic("registerAnchor", activity, id, x, y, width, height);
+        }
+        public void UnregisterAnchor(string id)
+        {
+            using (var activity = CurrentActivity()) bridge.CallStatic("unregisterAnchor", activity, id);
+        }
         public string BannerJson(string placement) => bridge.CallStatic<string>("banner", S(placement));
         public void LogBanner(string bannerId, CardAction action) => bridge.CallStatic("logBanner", S(bannerId), (int)action);
     }

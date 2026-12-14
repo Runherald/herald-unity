@@ -57,6 +57,7 @@ that holds messages during gameplay.
 | `ContentCards`, `ContentCardsChanged`, `RefreshContentCards` | `contentCards.updates` | `contentCards` (StateFlow) |
 | `LogImpression`, `LogClick`, `LogDismissal` (cards) | same names | same names |
 | `InAppMessageDelegate`, `ShowNext` | `inAppMessageDelegate`, `showNext` | `inAppMessageDelegate`, `showNext` |
+| `RegisterAnchor(id, screenRect)`, `UnregisterAnchor(id)` | `registerAnchor` on an invisible stand-in view | `registerAnchor` on an invisible stand-in view |
 
 Not wrapped in this version (call them from native code if you need them): `setSubscription`, `setLocation`,
 `setConsent`, `trackExternalPush`, custom in-app presenters, `deepLinkHandler`, Live Activities, push stories and

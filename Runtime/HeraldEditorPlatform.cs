@@ -28,6 +28,8 @@ namespace HeraldSDK
         public void RefreshContentCards() => Log("RefreshContentCards");
         public void LogCard(string cardId, CardAction action) => Log("Log" + action + "(" + cardId + ")");
         public void ShowNext() => Log("ShowNext");
+        public void RegisterAnchor(string id, float x, float y, float width, float height) => Log("RegisterAnchor(" + id + ")");
+        public void UnregisterAnchor(string id) => Log("UnregisterAnchor(" + id + ")");
         public string BannerJson(string placement) => "null";
         public void LogBanner(string bannerId, CardAction action) => Log("Log" + action + "(" + bannerId + ")");
     }

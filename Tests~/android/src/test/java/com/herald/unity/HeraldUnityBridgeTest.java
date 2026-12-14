@@ -107,4 +107,11 @@ public class HeraldUnityBridgeTest {
         assertNull(HeraldUnityBridge.nullIfEmpty(""));
         assertEquals("a", HeraldUnityBridge.nullIfEmpty("a"));
     }
+
+    @Test
+    public void anchorScreenFractionsBecomeWindowPixels() {
+        // A 1080 x 2340 Unity view 0 px from the window's left, 63 px from its top.
+        int[] px = HeraldUnityBridge.anchorPixels(0.1f, 0.75f, 0.2f, 0.05f, 0, 63, 1080, 2340);
+        assertEquals(Arrays.asList(108, 1818, 216, 117), Arrays.asList(px[0], px[1], px[2], px[3]));
+    }
 }

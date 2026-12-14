@@ -13,6 +13,23 @@ namespace UnityEngine
         public static void LogException(Exception exception) => Messages.Add("exception: " + exception.Message);
     }
 
+    public struct Rect
+    {
+        public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public float x { get; set; }
+        public float y { get; set; }
+        public float width { get; set; }
+        public float height { get; set; }
+        public float yMax => y + height;
+    }
+
+    public static class Screen
+    {
+        // Read-only in Unity; settable here so tests can pick a screen size.
+        public static int width { get; set; }
+        public static int height { get; set; }
+    }
+
     [Flags]
     public enum HideFlags { None = 0, HideAndDontSave = 61 }
 
