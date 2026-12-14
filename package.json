@@ -1,6 +1,6 @@
 {
   "name": "com.herald.sdk",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "displayName": "Herald SDK",
   "description": "C# API for the Herald mobile SDK on iOS and Android: identity, events, push, content cards and in-app messages. Wraps the native herald-ios and herald-android SDKs.",
   "unity": "6000.0",
