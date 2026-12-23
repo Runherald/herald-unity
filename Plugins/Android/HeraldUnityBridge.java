@@ -179,7 +179,9 @@ public final class HeraldUnityBridge {
             o.optBoolean("trackLifecycleEvents", d.getTrackLifecycleEvents()),
             o.optBoolean("trackDeepLinks", d.getTrackDeepLinks()),
             d.getTrackDeepLinkQuery(),
-            d.getMaxQueuedEventAgeDays()
+            d.getMaxQueuedEventAgeDays(),
+            d.getAdivoKey(),
+            d.getAdivoURL()
         );
     }
 

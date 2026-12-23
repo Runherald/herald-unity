@@ -18,12 +18,16 @@ namespace HeraldSDK
         }
 
         /// <summary>Called by the bridge on the Android UI thread.</summary>
+        // Called from Java by name: code stripping would see no C# caller and remove them.
+        [UnityEngine.Scripting.Preserve]
         sealed class Listener : AndroidJavaProxy
         {
             public Listener() : base("com.herald.unity.HeraldUnityBridge$Listener") { }
 
+            [UnityEngine.Scripting.Preserve]
             public void onContentCards(string json) => HeraldMainThread.Post(() => Herald.OnContentCards(json));
 
+            [UnityEngine.Scripting.Preserve]
             public int shouldDisplay(string json) => Herald.ShouldDisplay(json);
         }
 

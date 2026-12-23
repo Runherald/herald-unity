@@ -19,15 +19,11 @@ Docs: heraldsdk.com/docs/overview/install-unity.
 Package Manager > **+** > **Add package from git URL**:
 
 ```
-https://github.com/Runherald/herald-unity.git#0.8.1
+https://github.com/Runherald/herald-unity.git#0.8.2
 ```
 
-or in `Packages/manifest.json`: `"com.herald.sdk": "https://github.com/Runherald/herald-unity.git#0.8.1"`.
+or in `Packages/manifest.json`: `"com.herald.sdk": "https://github.com/Runherald/herald-unity.git#0.8.2"`.
 Append `#<tag or commit>` to pin a version.
-
-The herald repo is private, so today that URL only works for people with access to it (Unity uses your git
-credentials). Publishing a public mirror of `sdks/unity` (as `ios/` and `android/` are mirrored to herald-ios and
-herald-android) is a later step.
 
 ## Use
 
