@@ -11,7 +11,7 @@ namespace HeraldSDK
     public static class Herald
     {
         /// <summary>The native SDK version this package wraps (herald-ios and herald-android).</summary>
-        public const string SdkVersion = "0.8.0";
+        public const string SdkVersion = "0.8.1";
 
         internal static IHeraldPlatform Platform = CreatePlatform();
 
